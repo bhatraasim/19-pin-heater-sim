@@ -2,29 +2,29 @@
 
 ## Nutshell of all graph results
 
-All four runs reach steady state at **30.000 kW total power**, with **30.000 kW total heat removed** to the coolant. Total energy over 600 s is **18 MJ = 5 kWh** in every case.
+All four runs reach steady state at **30.000 kW total power**, with **30.000 kW total heat removed** to the coolant. Total energy over 600 s is **18 MJ = 5 kWh** in every case. All temperatures are in kelvin (K).
 
-| Case / CSV | Ring | Pins | P per pin (W) | V (V) | I (A) | Q_r per pin (W) | T_steady (°C) | T_out (°C) |
+| Case / CSV | Ring | Pins | P per pin (W) | V (V) | I (A) | Q_r per pin (W) | T_steady (K) | T_out (K) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline `pin_history.csv` | all pins | 19 | 1578.9 | 4.565 | 345.86 | 1578.9 | 344.7 | 28.8 |
-| Option 1 `pin_history_option1.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 25.0 | 25.0 |
-| | inner | 6 | 1666.7 | 4.690 | 355.33 | 1666.7 | 362.5 | 29.0 |
-| | outer | 12 | 1666.7 | 4.690 | 355.33 | 1666.7 | 362.5 | 29.0 |
-| Option 2 `pin_history_option2.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 25.0 | 25.0 |
-| | inner | 6 | 1842.1 | 4.931 | 373.57 | 1842.1 | 398.0 | 29.4 |
-| | outer | 12 | 1578.9 | 4.565 | 345.86 | 1578.9 | 344.7 | 28.8 |
-| Option 3 `pin_history_option3_1750.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 25.0 | 25.0 |
-| | inner | 6 | 1750.0 | 4.806 | 364.11 | 1750.0 | 379.4 | 29.2 |
-| | outer | 12 | 1625.0 | 4.631 | 350.86 | 1625.0 | 354.0 | 28.9 |
+| Baseline `pin_history.csv` | all pins | 19 | 1578.9 | 4.565 | 345.86 | 1578.9 | 617.87 | 301.93 |
+| Option 1 `pin_history_option1.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 298.15 | 298.15 |
+| | inner | 6 | 1666.7 | 4.690 | 355.33 | 1666.7 | 635.63 | 302.14 |
+| | outer | 12 | 1666.7 | 4.690 | 355.33 | 1666.7 | 635.63 | 302.14 |
+| Option 2 `pin_history_option2.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 298.15 | 298.15 |
+| | inner | 6 | 1842.1 | 4.931 | 373.57 | 1842.1 | 671.15 | 302.56 |
+| | outer | 12 | 1578.9 | 4.565 | 345.86 | 1578.9 | 617.87 | 301.93 |
+| Option 3 `pin_history_option3_1750.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 298.15 | 298.15 |
+| | inner | 6 | 1750.0 | 4.806 | 364.11 | 1750.0 | 652.50 | 302.34 |
+| | outer | 12 | 1625.0 | 4.631 | 350.86 | 1625.0 | 627.19 | 302.04 |
 
-Margin below 400 °C:
+Margin below 673.15 K:
 
-| Case | Hottest stable temperature | Margin to 400 °C |
+| Case | Hottest stable temperature | Margin to 673.15 K |
 |---|---:|---:|
-| Baseline | 344.7 °C | 55.3 °C |
-| Option 1 — equal share | 362.5 °C | 37.5 °C |
-| Option 2 — neighbours only | 398.0 °C | 2.0 °C — tight |
-| Option 3 — 1750 W inner | 379.4 °C | 20.6 °C |
+| Baseline | 617.87 K | 55.28 K |
+| Option 1 — equal share | 635.63 K | 37.52 K |
+| Option 2 — neighbours only | 671.15 K | 2.00 K — tight |
+| Option 3 — 1750 W inner | 652.50 K | 20.65 K |
 
 ## What each graph shows
 
@@ -38,7 +38,7 @@ Across all graphs:
 - Temperature rises exponentially to its steady value.
 - Current and voltage are flat in time for every active pin because power and resistance are constant.
 - Total electrical power is flat at 30 kW.
-- The centre pin, when off, stays at 25 °C with 0 W, 0 V, 0 A.
+- The centre pin, when off, stays at 298.15 K with 0 W, 0 V, 0 A.
 
 ## Ideal conditions used
 
@@ -53,7 +53,7 @@ Across all graphs:
 - **Exact time update:** with constant `Q_g` and `T_c`, the update is solved exactly as  
   `T_p(t+dt) = T_p,ss + (T_p(t) − T_p,ss) exp(−dt/τ)`.  
   With `dt = 1 s`, there is no numerical instability.
-- **Initial condition:** every pin starts at 25 °C.
+- **Initial condition:** every pin starts at 298.15 K.
 - **Duration:** 600 s; thermal time constant `τ ≈ 16.4 s`, so steady state is essentially reached after roughly 80–100 s.
 
 ### Coolant / heat-sink model
@@ -61,7 +61,7 @@ Across all graphs:
 - **Heat removed:** `Q_r = h × A × (T_p − T_c)`.
 - **Pin surface area:** `A = π × D × L = π × 0.00655 × 0.6 ≈ 0.012346 m²`; only the cylindrical side is included, not the ends.
 - **Heat transfer coefficient:** `h = 400 W/(m²·K)`, giving `hA ≈ 4.939 W/K`.
-- **Fixed coolant temperature seen by the pin:** `T_c = 25 °C` for the whole run.
+- **Fixed coolant temperature seen by the pin:** `T_c = 298.15 K` for the whole run.
 - **Coolant warming is reported only:** `ΔT_c = Q_r / (m_dot × c_p,coolant)` and `T_out = T_c + ΔT_c`; it does not feed back into `T_p`.
 - **Coolant properties:** water-like, `c_p,coolant = 4180 J/(kg·K)`, constant.
 - **Flow assumption:** `m_dot = 0.1 kg/s per pin`. That means each active pin has its own 0.1 kg/s flow; total flow would be 1.9 kg/s with 19 active pins or 1.8 kg/s with the centre pin off.

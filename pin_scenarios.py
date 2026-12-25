@@ -131,8 +131,8 @@ def scenario_csv_path(option: str, inner_power_w: float | None = None) -> str:
 def print_ring_summary(pins) -> None:
     """Print per-ring average P, V, I, and steady-state temperature."""
     print()
-    print(f"{'Ring':<7}  {'Pins':>4}  {'P (W)':>9}  {'V (V)':>8}  {'I (A)':>8}  {'T_ss (C)':>9}")
-    print("-" * 55)
+    print(f"{'Ring':<7}  {'Pins':>4}  {'P (W)':>9}  {'V (V)':>8}  {'I (A)':>8}  {'T_ss (K)':>10}")
+    print("-" * 58)
     for ring_name in ("center", "inner", "outer"):
         ring_pins = [
             p for p in pins if p.pin_id in RING_PIN_IDS[ring_name]
@@ -141,18 +141,18 @@ def print_ring_summary(pins) -> None:
         avg_power = sum(p.power_w for p in ring_pins) / count
         avg_voltage = sum(p.voltage_v for p in ring_pins) / count
         avg_current = sum(p.current_a for p in ring_pins) / count
-        avg_t_ss = sum(p.steady_state_temperature_c for p in ring_pins) / count
+        avg_t_ss = sum(p.steady_state_temperature_k for p in ring_pins) / count
         print(
             f"{ring_name:<7}  {count:>4}  {avg_power:>9.1f}  {avg_voltage:>8.3f}  "
-            f"{avg_current:>8.2f}  {avg_t_ss:>9.1f}"
+            f"{avg_current:>8.2f}  {avg_t_ss:>10.2f}"
         )
-    print("-" * 55)
+    print("-" * 58)
 
 
 def print_scenario_summary(
     option: str,
     pins,
-    max_pin_temp_c: float = 400.0,
+    max_pin_temp_k: float = 673.15,
 ) -> None:
     """Print ring summary, total power, and steady-state warning."""
     key = option_key(option)
@@ -178,13 +178,13 @@ def print_scenario_summary(
     print_ring_summary(pins)
     print(f"Total electrical power: {sum(p.power_w for p in pins) / 1000.0:.3f} kW")
 
-    max_ss = max(p.steady_state_temperature_c for p in pins)
-    print(f"Maximum steady-state pin temperature: {max_ss:.1f} C")
-    too_hot = [p for p in pins if p.steady_state_temperature_c > max_pin_temp_c]
+    max_ss = max(p.steady_state_temperature_k for p in pins)
+    print(f"Maximum steady-state pin temperature: {max_ss:.2f} K")
+    too_hot = [p for p in pins if p.steady_state_temperature_k > max_pin_temp_k]
     if too_hot:
         print(
-            f"WARNING: {len(too_hot)} pin(s) exceed {max_pin_temp_c:.0f} C at steady state "
-            f"(max {max(p.steady_state_temperature_c for p in too_hot):.1f} C)"
+            f"WARNING: {len(too_hot)} pin(s) exceed {max_pin_temp_k:.2f} K at steady state "
+            f"(max {max(p.steady_state_temperature_k for p in too_hot):.2f} K)"
         )
     print()
 
@@ -240,15 +240,15 @@ def run_scenario(option: str, inner_power_w: float | None = None, sim=None) -> N
         f"time constant: tau=C/hA={time_constant_s:.1f} s"
     )
     print(
-        f"Coolant: T_c={sim.COOLANT_TEMP_C:.1f} C, m_dot={sim.COOLANT_MDOT_KG_S:.3f} kg/s per pin, "
+        f"Coolant: T_c={sim.COOLANT_TEMP_K:.2f} K, m_dot={sim.COOLANT_MDOT_KG_S:.3f} kg/s per pin, "
         f"c_p={sim.COOLANT_CP_J_KG_K:.0f} J/(kg*K)"
     )
     print(
-        f"Initial pin temperature: {sim.INITIAL_TEMP_C:.1f} C | "
+        f"Initial pin temperature: {sim.INITIAL_TEMP_K:.2f} K | "
         f"dt: {sim.DT_S:.2f} s | duration: {sim.DURATION_S:.0f} s"
     )
 
-    print_scenario_summary(key, pins, sim.MAX_PIN_TEMP_C)
+    print_scenario_summary(key, pins, sim.MAX_PIN_TEMP_K)
 
     csv_path = scenario_csv_path(key, inner_power_w)
     energy_j = sim.simulate(pins, sim.DURATION_S, sim.DT_S, sim.PRINT_EVERY_S, csv_path)

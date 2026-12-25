@@ -12,6 +12,8 @@ from pathlib import Path
 
 from plot_results import load_history
 
+MAX_PIN_TEMP_K = 673.15
+
 try:
     from pin_layout import RING_PIN_IDS
 except ImportError:
@@ -56,8 +58,8 @@ def plot_per_pin_history(csv_path: Path, output_path: Path) -> None:
     flat_axes = axes.flat
 
     all_temps = [v for data in pins.values() for v in data["temperature"]]
-    top_temp = max(405.0, max(all_temps) * 1.05)
-    bottom_temp = min(0.0, min(all_temps) * 1.05)
+    top_temp = max(MAX_PIN_TEMP_K + 5.0, max(all_temps) * 1.05)
+    bottom_temp = max(0.0, min(all_temps) - 25.0)
     color_map = plt.get_cmap("tab20")
 
     for index, pin_id in enumerate(ordered):
@@ -82,14 +84,14 @@ def plot_per_pin_history(csv_path: Path, output_path: Path) -> None:
             linewidth=1.8,
             zorder=2,
         )
-        ax.axhline(400.0, color="#d62728", linestyle=":", linewidth=0.8, alpha=0.55)
+        ax.axhline(MAX_PIN_TEMP_K, color="#d62728", linestyle=":", linewidth=0.8, alpha=0.55)
 
         final_temp = data["temperature"][-1]
         final_power = data["power"][-1]
         ring = _ring_for_pin(pin_id)
         ring_text = f" ({ring})" if ring else ""
 
-        ax.set_title(f"Pin {pin_id}{ring_text} | {final_temp:.1f} C", fontsize=8.5, pad=3)
+        ax.set_title(f"Pin {pin_id}{ring_text} | {final_temp:.2f} K", fontsize=8.5, pad=3)
         ax.text(
             0.97,
             0.08,
@@ -117,9 +119,9 @@ def plot_per_pin_history(csv_path: Path, output_path: Path) -> None:
             f"{csv_path.name}\n\n"
             "Each panel highlights one pin.\n"
             "Grey lines = all pins.\n"
-            "Dotted red = 400 C limit.\n\n"
+            f"Dotted red = {MAX_PIN_TEMP_K:.2f} K limit.\n\n"
             f"Final hottest: pin {hottest_id}\n"
-            f"T = {hottest_temp:.1f} C"
+            f"T = {hottest_temp:.2f} K"
         ),
         va="top",
         ha="left",
@@ -132,7 +134,7 @@ def plot_per_pin_history(csv_path: Path, output_path: Path) -> None:
 
     fig.suptitle(f"Pin temperatures - all pins individually visible ({csv_path.name})", fontsize=14)
     fig.supxlabel("Time (s)", fontsize=10)
-    fig.supylabel("Temperature (°C)", fontsize=10)
+    fig.supylabel("Temperature (K)", fontsize=10)
     fig.tight_layout(rect=(0.02, 0.03, 1, 0.96))
     fig.savefig(output_path, dpi=150)
     plt.close(fig)

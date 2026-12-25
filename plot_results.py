@@ -37,7 +37,7 @@ def load_history(csv_path: Path) -> tuple[list[float], dict[int, dict[str, list[
 
     with csv_path.open(newline="") as file:
         reader = csv.DictReader(file)
-        required = {"time_s", "pin_id", "voltage_v", "current_a", "power_w", "temperature_c"}
+        required = {"time_s", "pin_id", "voltage_v", "current_a", "power_w", "temperature_k"}
         if reader.fieldnames is None or not required.issubset(reader.fieldnames):
             raise ValueError(f"{csv_path} does not contain the expected columns: {sorted(required)}")
 
@@ -50,7 +50,7 @@ def load_history(csv_path: Path) -> tuple[list[float], dict[int, dict[str, list[
             pins[pin_id]["voltage"].append(float(row["voltage_v"]))
             pins[pin_id]["current"].append(float(row["current_a"]))
             pins[pin_id]["power"].append(float(row["power_w"]))
-            pins[pin_id]["temperature"].append(float(row["temperature_c"]))
+            pins[pin_id]["temperature"].append(float(row["temperature_k"]))
 
     if not pins:
         raise ValueError(f"{csv_path} contains no data rows")
@@ -166,7 +166,7 @@ def plot_history(csv_path: Path, output_path: Path) -> None:
     ax_current.set_title("Pin current (identical pins grouped)")
     ax_voltage.set_title("Pin voltage (identical pins grouped)")
 
-    ax_temperature.set_ylabel("Temperature (°C)")
+    ax_temperature.set_ylabel("Temperature (K)")
     ax_power.set_ylabel("Power (kW)")
     ax_current.set_ylabel("Current (A)")
     ax_voltage.set_ylabel("Voltage (V)")

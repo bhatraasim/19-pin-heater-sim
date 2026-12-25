@@ -2,8 +2,8 @@
 
 Variables
 ---------
-T_p   : pin temperature (C)
-T_c   : coolant temperature seen by the pin (C), fixed at 25 C
+T_p   : pin temperature (K)
+T_c   : coolant temperature seen by the pin (K), fixed at 298.15 K
 C     : pin heat capacity = m * c_p (J/K)
 V, I  : pin voltage (V) and current (A)
 Q_g   : heat generated in the pin = V * I (W)
@@ -13,8 +13,8 @@ A     : pin surface area = pi * D * L (m^2)
 hA    : overall pin-to-coolant conductance = h * A (W/K)
 m_dot : coolant mass flow rate (kg/s)
 c_p,c : coolant specific heat capacity (J/(kg*K))
-dT_c  : coolant temperature rise = Q_r / (m_dot * c_p,c) (C)
-T_out : coolant outlet temperature = T_c + dT_c (C)
+dT_c  : coolant temperature rise = Q_r / (m_dot * c_p,c) (K)
+T_out : coolant outlet temperature = T_c + dT_c (K)
 
 Equations
 ---------
@@ -85,11 +85,11 @@ class Pin:
         voltage_v: float,
         current_a: float,
         heat_capacity_j_per_k: float,
-        coolant_temp_c: float,
+        coolant_temp_k: float,
         h_a_w_per_k: float,
         coolant_cp_j_kg_k: float,
         coolant_mdot_kg_s: float,
-        initial_temp_c: float,
+        initial_temp_k: float,
     ) -> None:
         if heat_capacity_j_per_k <= 0:
             raise ValueError("heat_capacity_j_per_k must be positive")
@@ -108,11 +108,11 @@ class Pin:
 
         # Thermal state and properties
         self.heat_capacity_j_per_k = heat_capacity_j_per_k  # C
-        self.coolant_temp_c = coolant_temp_c                # T_c
+        self.coolant_temp_k = coolant_temp_k                # T_c
         self.h_a_w_per_k = h_a_w_per_k                      # hA
         self.coolant_cp_j_kg_k = coolant_cp_j_kg_k          # c_p,c
         self.coolant_mdot_kg_s = coolant_mdot_kg_s          # m_dot
-        self.temperature_c = initial_temp_c                 # T_p
+        self.temperature_k = initial_temp_k                 # T_p
 
     @property
     def power_w(self) -> float:
@@ -129,22 +129,22 @@ class Pin:
     @property
     def heat_removed_w(self) -> float:
         """Heat flowing from pin to coolant, Q_r = hA * (T_p - T_c) (W)."""
-        return self.h_a_w_per_k * (self.temperature_c - self.coolant_temp_c)
+        return self.h_a_w_per_k * (self.temperature_k - self.coolant_temp_k)
 
     @property
-    def steady_state_temperature_c(self) -> float:
-        """Steady pin temperature, T_p,ss = T_c + Q_g / hA (C)."""
-        return self.coolant_temp_c + self.power_w / self.h_a_w_per_k
+    def steady_state_temperature_k(self) -> float:
+        """Steady pin temperature, T_p,ss = T_c + Q_g / hA (K)."""
+        return self.coolant_temp_k + self.power_w / self.h_a_w_per_k
 
     @property
-    def coolant_delta_t_c(self) -> float:
-        """Coolant temperature rise, dT_c = Q_r / (m_dot * c_p,c) (C)."""
+    def coolant_delta_t_k(self) -> float:
+        """Coolant temperature rise, dT_c = Q_r / (m_dot * c_p,c) (K)."""
         return self.heat_removed_w / (self.coolant_mdot_kg_s * self.coolant_cp_j_kg_k)
 
     @property
-    def coolant_outlet_c(self) -> float:
-        """Coolant outlet temperature, T_out = T_c + dT_c (C)."""
-        return self.coolant_temp_c + self.coolant_delta_t_c
+    def coolant_outlet_k(self) -> float:
+        """Coolant outlet temperature, T_out = T_c + dT_c (K)."""
+        return self.coolant_temp_k + self.coolant_delta_t_k
 
     @property
     def time_constant_s(self) -> float:
@@ -161,14 +161,14 @@ class Pin:
         if dt_s < 0:
             raise ValueError("dt_s must be >= 0")
 
-        t_eq = self.steady_state_temperature_c
+        t_eq = self.steady_state_temperature_k
         tau = self.time_constant_s
-        self.temperature_c = t_eq + (self.temperature_c - t_eq) * math.exp(-dt_s / tau)
-        return self.temperature_c
+        self.temperature_k = t_eq + (self.temperature_k - t_eq) * math.exp(-dt_s / tau)
+        return self.temperature_k
 
     def __repr__(self) -> str:
         return (
             f"Pin(id={self.pin_id}, V={self.voltage_v:.3f} V, "
             f"I={self.current_a:.2f} A, P={self.power_w:.1f} W, "
-            f"T={self.temperature_c:.1f} C)"
+            f"T={self.temperature_k:.1f} K)"
         )

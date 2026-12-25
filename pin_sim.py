@@ -19,7 +19,7 @@ Q = m_dot * c_p,coolant * (T_out - T_c), so:
     dT_c = Q_r / (m_dot * c_p,coolant)
     T_out = T_c + dT_c
 
-For simplicity T_c is fixed at 25 C: the coolant outlet temperature is for
+For simplicity T_c is fixed at 298.15 K: the coolant outlet temperature is for
 reporting only and does not feed back into the pin temperature.
 
 Files:
@@ -59,14 +59,14 @@ PIN_DENSITY_KG_M3 = 8_000.0       # stainless steel (kg/m^3)
 PIN_CP_J_KG_K = 500.0             # pin specific heat c_p (J/(kg*K))
 
 # Coolant / heat sink
-COOLANT_TEMP_C = 25.0             # T_c, fixed coolant temperature seen by the pin (C)
+COOLANT_TEMP_K = 298.15            # T_c, fixed coolant temperature seen by the pin (K)
 H_W_M2_K = 400.0                  # h, pin-to-coolant heat transfer coefficient (W/(m^2*K))
 COOLANT_CP_J_KG_K = 4_180.0       # c_p,c, coolant specific heat (J/(kg*K))
 COOLANT_MDOT_KG_S = 0.10          # m_dot, coolant mass flow rate per pin (kg/s)
-MAX_PIN_TEMP_C = 400.0            # target upper limit for steady pin temperature (C)
+MAX_PIN_TEMP_K = 673.15           # target upper limit for steady pin temperature (K)
 
 # Initial condition
-INITIAL_TEMP_C = 25.0             # T_p(0), starting pin temperature (C)
+INITIAL_TEMP_K = 298.15           # T_p(0), starting pin temperature (K)
 
 # Time stepping
 DT_S = 1.0                        # simulation time step (s)
@@ -107,11 +107,11 @@ def make_bundle(powers_w: list[float]) -> list[Pin]:
                 voltage_v=voltage_v,
                 current_a=current_a,
                 heat_capacity_j_per_k=heat_capacity,
-                coolant_temp_c=COOLANT_TEMP_C,
+                coolant_temp_k=COOLANT_TEMP_K,
                 h_a_w_per_k=h_a_w_per_k,
                 coolant_cp_j_kg_k=COOLANT_CP_J_KG_K,
                 coolant_mdot_kg_s=COOLANT_MDOT_KG_S,
-                initial_temp_c=INITIAL_TEMP_C,
+                initial_temp_k=INITIAL_TEMP_K,
             )
         )
     return pins
@@ -191,7 +191,7 @@ def simulate(
         writer = csv.writer(csv_file)
         writer.writerow([
             "time_s", "pin_id", "voltage_v", "current_a", "power_w",
-            "heat_removed_w", "temperature_c", "coolant_outlet_c",
+            "heat_removed_w", "temperature_k", "coolant_outlet_k",
         ])
 
     total_energy_j = 0.0
@@ -207,8 +207,8 @@ def simulate(
                 f"{pin.current_a:.6f}",
                 f"{pin.power_w:.6f}",
                 f"{pin.heat_removed_w:.6f}",
-                f"{pin.temperature_c:.6f}",
-                f"{pin.coolant_outlet_c:.6f}",
+                f"{pin.temperature_k:.6f}",
+                f"{pin.coolant_outlet_k:.6f}",
             ])
 
     try:
@@ -242,12 +242,12 @@ def simulate(
 
 def print_status(time_s: float, pins: list[Pin], total_power_w: float, total_energy_j: float) -> None:
     """Print one status line during the time loop."""
-    temps = [p.temperature_c for p in pins]
+    temps = [p.temperature_k for p in pins]
     print(
         f"t={time_s:6.1f} s | "
         f"P_total={total_power_w / 1000.0:7.3f} kW | "
         f"E_total={total_energy_j / 3.6e6:7.3f} kWh | "
-        f"T min/avg/max = {min(temps):7.1f} / {sum(temps) / len(temps):7.1f} / {max(temps):7.1f} C"
+        f"T min/avg/max = {min(temps):7.2f} / {sum(temps) / len(temps):7.2f} / {max(temps):7.2f} K"
     )
 
 
@@ -264,17 +264,17 @@ def print_pin_table(pins: list[Pin]) -> None:
     print()
     print(
         f"{'Pin':>4}  {'V (V)':>8}  {'I (A)':>9}  {'P (kW)':>8}  "
-        f"{'R (mOhm)':>9}  {'Q_r (W)':>9}  {'T (C)':>8}  {'T_out (C)':>9}"
+        f"{'R (mOhm)':>9}  {'Q_r (W)':>9}  {'T (K)':>10}  {'T_out (K)':>10}"
     )
-    print("-" * 86)
+    print("-" * 91)
     for p in pins:
         resistance_text = "inf" if math.isinf(p.resistance_ohm) else f"{p.resistance_ohm * 1000.0:.2f}"
         print(
             f"{p.pin_id:>4}  {p.voltage_v:>8.3f}  {p.current_a:>9.2f}  "
             f"{p.power_w / 1000.0:>8.3f}  {resistance_text:>9}  "
-            f"{p.heat_removed_w:>9.1f}  {p.temperature_c:>8.1f}  {p.coolant_outlet_c:>9.1f}"
+            f"{p.heat_removed_w:>9.1f}  {p.temperature_k:>10.2f}  {p.coolant_outlet_k:>10.2f}"
         )
-    print("-" * 86)
+    print("-" * 91)
     print(f"Total electrical power: {sum(p.power_w for p in pins) / 1000.0:.3f} kW")
     print(f"Total heat removed:     {sum(p.heat_removed_w for p in pins) / 1000.0:.3f} kW")
 
@@ -319,15 +319,15 @@ def main(argv: list[str] | None = None) -> None:
         f"time constant: tau=C/hA={time_constant_s:.1f} s"
     )
     print(
-        f"Coolant: T_c={COOLANT_TEMP_C:.1f} C, m_dot={COOLANT_MDOT_KG_S:.3f} kg/s per pin, "
+        f"Coolant: T_c={COOLANT_TEMP_K:.2f} K, m_dot={COOLANT_MDOT_KG_S:.3f} kg/s per pin, "
         f"c_p={COOLANT_CP_J_KG_K:.0f} J/(kg*K)"
     )
     print(
-        f"Initial pin temperature: {INITIAL_TEMP_C:.1f} C | "
+        f"Initial pin temperature: {INITIAL_TEMP_K:.2f} K | "
         f"dt: {DT_S:.2f} s | duration: {DURATION_S:.0f} s"
     )
     print(f"Total power: {sum(p.power_w for p in pins) / 1000.0:.3f} kW")
-    print(f"Steady state: T_p,ss = T_c + Q_g/hA = {COOLANT_TEMP_C:.1f} C + Q_g/{h_a_w_per_k:.3f} W/K")
+    print(f"Steady state: T_p,ss = T_c + Q_g/hA = {COOLANT_TEMP_K:.2f} K + Q_g/{h_a_w_per_k:.3f} W/K")
     if overrides:
         print("Manual pin settings:")
         for pin_id in sorted(overrides):
@@ -335,16 +335,16 @@ def main(argv: list[str] | None = None) -> None:
             print(f"  pin{pin_id}: V={pin.voltage_v:.3f} V, I={pin.current_a:.2f} A, P={pin.power_w / 1000.0:.3f} kW")
 
     # Steady-state summary across pins (differs per pin only when overridden).
-    ss_temps = [p.steady_state_temperature_c for p in pins]
+    ss_temps = [p.steady_state_temperature_k for p in pins]
     print(
         f"Steady-state pin temperature min/avg/max = "
-        f"{min(ss_temps):.1f} / {sum(ss_temps) / len(ss_temps):.1f} / {max(ss_temps):.1f} C"
+        f"{min(ss_temps):.2f} / {sum(ss_temps) / len(ss_temps):.2f} / {max(ss_temps):.2f} K"
     )
-    hot_pins = [p for p in pins if p.steady_state_temperature_c > MAX_PIN_TEMP_C]
+    hot_pins = [p for p in pins if p.steady_state_temperature_k > MAX_PIN_TEMP_K]
     if hot_pins:
         print(
-            f"WARNING: {len(hot_pins)} pin(s) exceed {MAX_PIN_TEMP_C:.0f} C at steady state "
-            f"(max {max(p.steady_state_temperature_c for p in hot_pins):.1f} C)"
+            f"WARNING: {len(hot_pins)} pin(s) exceed {MAX_PIN_TEMP_K:.2f} K at steady state "
+            f"(max {max(p.steady_state_temperature_k for p in hot_pins):.2f} K)"
         )
     print()
 

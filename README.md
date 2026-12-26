@@ -26,12 +26,30 @@ Margin below 673.15 K:
 | Option 2 — neighbours only | 671.15 K | 2.00 K — tight |
 | Option 3 — 1750 W inner | 652.50 K | 20.65 K |
 
+## Folders
+
+- Main folder — the simulation code (`pin_sim.py`, `pin_model.py`, `pin_duty.py`, `pin_scenarios.py`, `pin_layout.py`).
+- `plots/` — the scripts that draw the graphs.
+- `results/` — new CSV files and graphs are saved here.
+- `v1/` — the original results listed in the table above.
+
+## Duty cycle
+
+Run these from the main folder:
+
+- `python3 pin_sim.py duty 0.5 10` — heaters on for 50% of every 10 s, same average power.
+- `uv run plots/plot_all.py` — temperature, power, current and voltage over time for every CSV in `results/`.
+- `uv run plots/plot_duty.py 10` — duty cycle vs voltage, current and temperature for a 10 s period.
+
+The variables and formulas are explained at the top of `pin_duty.py`.
+
 ## What each graph shows
 
-For each CSV, `plot_all.py` writes:
+For each CSV, `plots/plot_all.py` writes:
 
 - `pin_results_*.png` — temperature, total power, current, voltage; identical pins are grouped and labelled.
 - `pin_results_*_by_pin.png` — one temperature panel for each of the 19 pins.
+- `pin_results_*_zoom.png` — the last 4 on/off cycles of each pin (duty cycle runs only).
 
 Across all graphs:
 

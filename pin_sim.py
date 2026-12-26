@@ -25,7 +25,9 @@ reporting only and does not feed back into the pin temperature.
 Files:
     pin_model.py   lumped Pin class, geometry helpers, and all equations
     pin_sim.py     configuration, 19-pin bundle, CLI, time loop, CSV, tables
-    plot_results.py  plots pin_history.csv with matplotlib
+    pin_duty.py    optional duty cycle (heaters switching on and off)
+    plots/         scripts that draw the graphs
+    results/       CSV files and graphs are saved here
 
 Defaults follow the 19-pin bundle from the attached paper:
   * 19 pins, each with the same electrical power
@@ -39,6 +41,7 @@ from __future__ import annotations
 import csv
 import math
 import sys
+from pathlib import Path
 
 from pin_model import Pin, pin_surface_area, steel_pin_heat_capacity, voltage_current_for_power
 
@@ -72,7 +75,7 @@ INITIAL_TEMP_K = 298.15           # T_p(0), starting pin temperature (K)
 DT_S = 1.0                        # simulation time step (s)
 DURATION_S = 600.0                # total simulated time (s)
 PRINT_EVERY_S = 60.0              # status print interval (s)
-CSV_PATH = "pin_history.csv"      # set to None to disable CSV output
+CSV_PATH = "results/pin_history.csv"  # set to None to disable CSV output
 
 
 # ---------------------------------------------------------------------------
@@ -174,12 +177,16 @@ def simulate(
     dt_s: float,
     print_every_s: float,
     csv_path: str | None = None,
+    duty_cycle=None,
 ) -> float:
     """Run the time loop and return the total heat generated (J).
 
     Each step records the current state, advances every pin with Pin.update()
     (see pin_model.py for the exact exponential solution), and accumulates
     generated energy Q_g * dt.
+
+    duty_cycle is optional (see pin_duty.py).  When given, it switches the pins
+    on or off at the start of each step.  Without it the power never changes.
     """
     if dt_s <= 0:
         raise ValueError("dt_s must be positive")
@@ -187,6 +194,7 @@ def simulate(
     csv_file = None
     writer = None
     if csv_path:
+        Path(csv_path).parent.mkdir(exist_ok=True)  # create results/ if needed
         csv_file = open(csv_path, "w", newline="")
         writer = csv.writer(csv_file)
         writer.writerow([
@@ -213,6 +221,9 @@ def simulate(
 
     try:
         while time_s < duration_s - 1e-9:
+            if duty_cycle:
+                duty_cycle.switch_pins(pins, time_s)
+
             total_power_w = sum(p.power_w for p in pins)
 
             if time_s >= next_print_s - 1e-9:
@@ -292,6 +303,13 @@ def main(argv: list[str] | None = None) -> None:
         from pin_scenarios import run_scenario_cli
 
         run_scenario_cli(argv, sim=sys.modules[__name__])
+        return
+
+    # Duty cycle runs (heaters switching on and off) live in pin_duty.py.
+    if argv and argv[0].lower() == "duty":
+        from pin_duty import run_duty_cli
+
+        run_duty_cli(argv, sim=sys.modules[__name__])
         return
 
     # Build the uniform 19-pin bundle, then apply any per-pin V/I overrides.

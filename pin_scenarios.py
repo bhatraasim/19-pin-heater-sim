@@ -124,8 +124,8 @@ def scenario_csv_path(option: str, inner_power_w: float | None = None) -> str:
     key = option_key(option)
     if key == "option3":
         inner_w = DEFAULT_OPTION3_INNER_W if inner_power_w is None else float(inner_power_w)
-        return f"pin_history_option3_{inner_w:g}.csv"
-    return f"pin_history_{key}.csv"
+        return f"results/pin_history_option3_{inner_w:g}.csv"
+    return f"results/pin_history_{key}.csv"
 
 
 def print_ring_summary(pins) -> None:

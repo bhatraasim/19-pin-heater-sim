@@ -37,7 +37,7 @@ def plot_per_pin_history(csv_path: Path, output_path: Path) -> None:
     except ImportError as exc:
         raise SystemExit(
             "matplotlib is required. Run with:\n"
-            "  uv run plot_all.py\n"
+            "  uv run plots/plot_all.py\n"
             "or install it with:\n"
             "  python3 -m pip install matplotlib"
         ) from exc

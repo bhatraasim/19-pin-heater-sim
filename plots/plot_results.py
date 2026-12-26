@@ -2,12 +2,11 @@
 # requires-python = ">=3.10"
 # dependencies = ["matplotlib"]
 # ///
-"""Plot the results stored in pin_history.csv.
+"""Plot the results stored in results/pin_history.csv.
 
 Usage:
-    python3 plot_results.py
-    python3 plot_results.py pin_history.csv
-    uv run plot_results.py
+    uv run plots/plot_results.py
+    uv run plots/plot_results.py results/pin_history.csv
 
 Summary figure: pin_results.png next to the CSV.
 Pins with identical series are drawn once and labelled with all of their pin
@@ -21,6 +20,9 @@ import csv
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+# Let this file find pin_layout.py in the main project folder.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 try:
     from pin_layout import RING_PIN_IDS
@@ -134,7 +136,7 @@ def plot_history(csv_path: Path, output_path: Path) -> None:
     except ImportError as exc:
         raise SystemExit(
             "matplotlib is required. Run with:\n"
-            "  uv run plot_results.py\n"
+            "  uv run plots/plot_results.py\n"
             "or install it with:\n"
             "  python3 -m pip install matplotlib"
         ) from exc
@@ -190,7 +192,7 @@ def main() -> None:
     if len(sys.argv) > 1:
         csv_path = Path(sys.argv[1])
     else:
-        csv_path = Path("pin_history.csv")
+        csv_path = Path("results/pin_history.csv")
 
     if not csv_path.exists():
         raise SystemExit(f"CSV file not found: {csv_path}")

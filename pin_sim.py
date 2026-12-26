@@ -194,7 +194,7 @@ def simulate(
     csv_file = None
     writer = None
     if csv_path:
-        Path(csv_path).parent.mkdir(exist_ok=True)  # create results/ if needed
+        Path(csv_path).parent.mkdir(parents=True, exist_ok=True)  # create the folder if needed
         csv_file = open(csv_path, "w", newline="")
         writer = csv.writer(csv_file)
         writer.writerow([
@@ -298,18 +298,20 @@ def main(argv: list[str] | None = None) -> None:
     if argv is None:
         argv = sys.argv[1:]
 
+    # Duty cycle runs (heaters switching on and off) live in pin_duty.py.
+    # This is checked first because an option can be combined with a duty cycle:
+    #     option3 1750 duty 0.8 5
+    if "duty" in [arg.lower() for arg in argv]:
+        from pin_duty import run_duty_cli
+
+        run_duty_cli(argv, sim=sys.modules[__name__])
+        return
+
     # Small hook: centre-pin-off scenarios live in pin_scenarios.py.
     if argv and argv[0].lower().startswith("option"):
         from pin_scenarios import run_scenario_cli
 
         run_scenario_cli(argv, sim=sys.modules[__name__])
-        return
-
-    # Duty cycle runs (heaters switching on and off) live in pin_duty.py.
-    if argv and argv[0].lower() == "duty":
-        from pin_duty import run_duty_cli
-
-        run_duty_cli(argv, sim=sys.modules[__name__])
         return
 
     # Build the uniform 19-pin bundle, then apply any per-pin V/I overrides.

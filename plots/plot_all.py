@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["matplotlib"]
 # ///
-"""Plot every pin_history CSV in the results folder.
+"""Plot every pin_history CSV in results/ and the folders inside it.
 
 Usage:
     uv run plots/plot_all.py
@@ -12,6 +12,8 @@ For each CSV these graphs are written next to it:
     summary:     pin_results_option1.png
     all pins:    pin_results_option1_by_pin.png
     zoomed:      pin_results_duty80_5s_zoom.png   (duty cycle runs only)
+    voltage:     pin_results_duty80_5s_voltage.png   (duty cycle runs only)
+    current:     pin_results_duty80_5s_current.png   (duty cycle runs only)
 
 The baseline pin_history.csv writes pin_results.png and pin_results_by_pin.png.
 """
@@ -48,7 +50,7 @@ def main() -> None:
     if len(sys.argv) > 1:
         csv_paths = [Path(arg) for arg in sys.argv[1:]]
     else:
-        csv_paths = sorted(Path("results").glob("pin_history*.csv"))
+        csv_paths = sorted(Path("results").rglob("pin_history*.csv"))
 
     if not csv_paths:
         raise SystemExit("No results/pin_history*.csv files found. Run pin_sim.py first.")
@@ -59,9 +61,11 @@ def main() -> None:
         plot_history(csv_path, output_path_for(csv_path))
         plot_per_pin_history(csv_path, per_pin_output_path_for(csv_path))
 
-        # Only duty cycle runs get this one: a close-up of the last few cycles.
+        # Only duty cycle runs get these: close-ups of the last few cycles.
         summary_path = output_path_for(csv_path)
         plot_zoom(csv_path, summary_path.with_name(f"{summary_path.stem}_zoom.png"))
+        plot_zoom(csv_path, summary_path.with_name(f"{summary_path.stem}_voltage.png"), "voltage")
+        plot_zoom(csv_path, summary_path.with_name(f"{summary_path.stem}_current.png"), "current")
 
 
 if __name__ == "__main__":

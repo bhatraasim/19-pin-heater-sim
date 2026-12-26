@@ -30,16 +30,20 @@ Margin below 673.15 K:
 
 - Main folder — the simulation code (`pin_sim.py`, `pin_model.py`, `pin_duty.py`, `pin_scenarios.py`, `pin_layout.py`).
 - `plots/` — the scripts that draw the graphs.
-- `results/` — new CSV files and graphs are saved here.
-- `v1/` — the original results listed in the table above.
+- `results/base/` — duty cycle results with all 19 pins on.
+- `results/center_off/` — duty cycle results with the middle pin off.
+- `results/` — results of the always-on runs.
 
 ## Duty cycle
 
 Run these from the main folder:
 
 - `python3 pin_sim.py duty 0.5 10` — heaters on for 50% of every 10 s, same average power.
-- `uv run plots/plot_all.py` — temperature, power, current and voltage over time for every CSV in `results/`.
+- `python3 pin_sim.py option3 1750 duty 0.8 5` — middle pin off, inner pins 1750 W, outer pins share the rest, on for 80% of every 5 s.
+- `python3 pin_sim.py option3 1750 duty 0.8 5 120` — the same, but run for 120 s and saved in `results/center_off_120s/`.
+- `uv run plots/plot_all.py` — temperature, power, current and voltage over time for every CSV in `results/` and its folders.
 - `uv run plots/plot_duty.py 10` — duty cycle vs voltage, current and temperature for a 10 s period.
+- `uv run plots/plot_duty.py 5 option3 1750` — the same graph with the middle pin off, for a 5 s period.
 
 The variables and formulas are explained at the top of `pin_duty.py`.
 
@@ -50,6 +54,7 @@ For each CSV, `plots/plot_all.py` writes:
 - `pin_results_*.png` — temperature, total power, current, voltage; identical pins are grouped and labelled.
 - `pin_results_*_by_pin.png` — one temperature panel for each of the 19 pins.
 - `pin_results_*_zoom.png` — the last 4 on/off cycles of each pin (duty cycle runs only).
+- `pin_results_*_voltage.png` and `pin_results_*_current.png` — voltage and current of each pin over the last 4 cycles (duty cycle runs only).
 
 Across all graphs:
 

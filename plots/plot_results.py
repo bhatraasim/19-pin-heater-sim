@@ -30,6 +30,10 @@ except ImportError:
     RING_PIN_IDS = {}
 
 
+# One colour per group of pins, in this order: blue, pink, green, purple, yellow.
+LINE_COLORS = ("#257de0", "#d6336c", "#00b894", "#6a4ce2", "#f2a600")
+
+
 def load_history(csv_path: Path) -> tuple[list[float], dict[int, dict[str, list[float]]]]:
     """Read the CSV and group the values by pin."""
     pins: dict[int, dict[str, list[float]]] = defaultdict(
@@ -114,13 +118,14 @@ def _plot_grouped(ax, pins, field: str, plt) -> None:
     groups = group_pins(pins, field)
     for index, (_values, pin_ids) in enumerate(groups):
         representative = pins[pin_ids[0]]
-        color = plt.get_cmap("tab20")(index % 20)
-        style = ("-", "--", "-.", ":")[index % 4]
+        if len(groups) <= len(LINE_COLORS):
+            color = LINE_COLORS[index]
+        else:
+            color = plt.get_cmap("tab20")(index % 20)    # many groups need more colours
         ax.plot(
             representative["time"],
             representative[field],
             color=color,
-            linestyle=style,
             linewidth=1.8,
             label=describe_pin_group(pin_ids),
         )

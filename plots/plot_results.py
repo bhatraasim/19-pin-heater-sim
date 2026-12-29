@@ -1,17 +1,10 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["matplotlib"]
-# ///
-"""Plot the results stored in results/pin_history.csv.
+"""Main graph: temperature, total power, current and voltage in one picture.
 
-Usage:
-    uv run plots/plot_results.py
-    uv run plots/plot_results.py results/pin_history.csv
-
-Summary figure: pin_results.png next to the CSV.
 Pins with identical series are drawn once and labelled with all of their pin
 IDs (for example "pins 2-7 (inner, 6 pins)"), so no line is hidden underneath
-another.  For one panel per pin, use plot_all.py (which also writes *_by_pin.png).
+another.  load_history() here reads the CSV for all the graphs.
+
+plots/plot_all.py draws it automatically for every CSV.
 """
 
 from __future__ import annotations
@@ -126,6 +119,7 @@ def _plot_grouped(ax, pins, field: str, plt) -> None:
             representative["time"],
             representative[field],
             color=color,
+            drawstyle="default" if field == "temperature" else "steps-post",
             linewidth=1.8,
             label=describe_pin_group(pin_ids),
         )
@@ -141,7 +135,7 @@ def plot_history(csv_path: Path, output_path: Path) -> None:
     except ImportError as exc:
         raise SystemExit(
             "matplotlib is required. Run with:\n"
-            "  uv run plots/plot_results.py\n"
+            "  uv run plots/plot_all.py\n"
             "or install it with:\n"
             "  python3 -m pip install matplotlib"
         ) from exc
@@ -165,6 +159,7 @@ def plot_history(csv_path: Path, output_path: Path) -> None:
         power_times,
         [total_power[time_s] / 1000.0 for time_s in power_times],
         color="black",
+        drawstyle="steps-post",    # power jumps straight between on and off
         linewidth=1.8,
     )
 
@@ -191,20 +186,3 @@ def plot_history(csv_path: Path, output_path: Path) -> None:
     plt.close(fig)
 
     print(f"Saved graph to {output_path}")
-
-
-def main() -> None:
-    if len(sys.argv) > 1:
-        csv_path = Path(sys.argv[1])
-    else:
-        csv_path = Path("results/pin_history.csv")
-
-    if not csv_path.exists():
-        raise SystemExit(f"CSV file not found: {csv_path}")
-
-    output_path = csv_path.with_name("pin_results.png")
-    plot_history(csv_path, output_path)
-
-
-if __name__ == "__main__":
-    main()

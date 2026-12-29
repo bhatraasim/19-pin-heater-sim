@@ -6,14 +6,14 @@
 
 Usage:
     uv run plots/plot_all.py
-    uv run plots/plot_all.py results/pin_history.csv results/pin_history_option1.csv
+    uv run plots/plot_all.py results/failure/pin_history_fail_pin1.csv
 
 For each CSV these graphs are written next to it:
-    summary:     pin_results_option1.png
-    all pins:    pin_results_option1_by_pin.png
-    zoomed:      pin_results_duty80_5s_zoom.png   (duty cycle runs only)
-    voltage:     pin_results_duty80_5s_voltage.png   (duty cycle runs only)
-    current:     pin_results_duty80_5s_current.png   (duty cycle runs only)
+    summary:     pin_results_fail_pin1.png
+    all pins:    pin_results_fail_pin1_by_pin.png
+    zoomed:      pin_results_fail_pin1_zoom.png   (duty cycle runs only)
+    duty:        pin_results_fail_pin1_duty.png   (duty cycle runs only)
+    response:    pin_results_fail_pin1_response.png   (only if a pin fails)
 
 The baseline pin_history.csv writes pin_results.png and pin_results_by_pin.png.
 """
@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 
 from plot_by_pin import plot_per_pin_history
+from plot_duty_by_pin import plot_duty_by_pin
+from plot_response import plot_response
 from plot_results import plot_history
 from plot_zoom import plot_zoom
 
@@ -61,11 +63,14 @@ def main() -> None:
         plot_history(csv_path, output_path_for(csv_path))
         plot_per_pin_history(csv_path, per_pin_output_path_for(csv_path))
 
-        # Only duty cycle runs get these: close-ups of the last few cycles.
+        # Only duty cycle runs get these: a close-up of the last few cycles,
+        # and the duty of every pin.
         summary_path = output_path_for(csv_path)
         plot_zoom(csv_path, summary_path.with_name(f"{summary_path.stem}_zoom.png"))
-        plot_zoom(csv_path, summary_path.with_name(f"{summary_path.stem}_voltage.png"), "voltage")
-        plot_zoom(csv_path, summary_path.with_name(f"{summary_path.stem}_current.png"), "current")
+        plot_duty_by_pin(csv_path, summary_path.with_name(f"{summary_path.stem}_duty.png"))
+
+        # Only runs where a pin fails get this one.
+        plot_response(csv_path, summary_path.with_name(f"{summary_path.stem}_response.png"))
 
 
 if __name__ == "__main__":

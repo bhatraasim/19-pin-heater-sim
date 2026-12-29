@@ -1,49 +1,45 @@
 # 19-pin-heater-sim
 
-## Nutshell of all graph results
+## Results in short
 
-All four runs reach steady state at **30.000 kW total power**, with **30.000 kW total heat removed** to the coolant. Total energy over 600 s is **18 MJ = 5 kWh** in every case. All temperatures are in kelvin (K).
+Every heater gets a fixed 240 V supply, so it gives 2000 W while it is on. The target is 30 kW on average. The limit is 673.15 K.
 
-| Case / CSV | Ring | Pins | P per pin (W) | V (V) | I (A) | Q_r per pin (W) | T_steady (K) | T_out (K) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline `pin_history.csv` | all pins | 19 | 1578.9 | 4.565 | 345.86 | 1578.9 | 617.87 | 301.93 |
-| Option 1 `pin_history_option1.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 298.15 | 298.15 |
-| | inner | 6 | 1666.7 | 4.690 | 355.33 | 1666.7 | 635.63 | 302.14 |
-| | outer | 12 | 1666.7 | 4.690 | 355.33 | 1666.7 | 635.63 | 302.14 |
-| Option 2 `pin_history_option2.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 298.15 | 298.15 |
-| | inner | 6 | 1842.1 | 4.931 | 373.57 | 1842.1 | 671.15 | 302.56 |
-| | outer | 12 | 1578.9 | 4.565 | 345.86 | 1578.9 | 617.87 | 301.93 |
-| Option 3 `pin_history_option3_1750.csv` | centre | 1 | 0.0 | 0.000 | 0.00 | 0.0 | 298.15 | 298.15 |
-| | inner | 6 | 1750.0 | 4.806 | 364.11 | 1750.0 | 652.50 | 302.34 |
-| | outer | 12 | 1625.0 | 4.631 | 350.86 | 1625.0 | 627.19 | 302.04 |
-
-Margin below 673.15 K:
-
-| Case | Hottest stable temperature | Margin to 673.15 K |
-|---|---:|---:|
-| Baseline | 617.87 K | 55.28 K |
-| Option 1 — equal share | 635.63 K | 37.52 K |
-| Option 2 — neighbours only | 671.15 K | 2.00 K — tight |
-| Option 3 — 1750 W inner | 652.50 K | 20.65 K |
+| Case | Duty of the working pins | Average power per working pin | Total average power | Hottest temperature |
+|---|---:|---:|---:|---:|
+| All 19 pins working | 78.9% | 1579 W | 30.0 kW | 627.8 K |
+| Pin 1 fails, nothing done | 78.9% | 1579 W | 28.4 kW | 627.8 K |
+| Pin 1 fails, the other 18 raised | 83.3% | 1667 W | 30.0 kW | 643.9 K |
+| Pin 1 fails, only the 6 inner pins raised | inner 92.1%, outer 78.9% | inner 1842 W, outer 1579 W | 30.0 kW | 675.4 K (over the limit) |
 
 ## Folders
 
-- Main folder — the simulation code (`pin_sim.py`, `pin_model.py`, `pin_duty.py`, `pin_scenarios.py`, `pin_layout.py`).
+- Main folder — the simulation code (`pin_sim.py`, `pin_model.py`, `pin_duty.py`, `pin_layout.py`).
+- `pin_failure.py` makes a pin fail and notices it, `pin_recovery.py` decides who takes its load, and `run_failure.py` runs it and prints the results.
 - `plots/` — the scripts that draw the graphs.
-- `results/base/` — duty cycle results with all 19 pins on.
-- `results/center_off/` — duty cycle results with the middle pin off.
-- `results/` — results of the always-on runs.
+- `results/base/` — runs with a duty for each pin (240 V supply).
+- `results/failure/` — one pin fails and nobody reacts.
+- `results/failure-1/` — one pin fails and all working pins take its load.
+- `results/failure-2/` — one pin fails and only the inner pins take its load.
+- `results/` — result of the always-on run (`python3 pin_sim.py`).
 
 ## Duty cycle
 
-Run these from the main folder:
+Run these from the main folder.
 
-- `python3 pin_sim.py duty 0.5 10` — heaters on for 50% of every 10 s, same average power.
-- `python3 pin_sim.py option3 1750 duty 0.8 5` — middle pin off, inner pins 1750 W, outer pins share the rest, on for 80% of every 5 s.
-- `python3 pin_sim.py option3 1750 duty 0.8 5 120` — the same, but run for 120 s and saved in `results/center_off_120s/`.
+Fixed 240 V supply, with a duty for each pin (0 = off, 0.8 = on 80% of the time):
+
+- `python3 pin_sim.py pins 5 all=0.8333 pin1=0` — 5 s period, pin 1 off, every other pin at 83.33%.
+- `python3 pin_sim.py pins 5 all=0.8 pin1=0 pin8=0.95 time=120` — pin 8 also has its own duty, run for 120 s.
+
+One pin fails during the run:
+
+- `python3 pin_sim.py fail pin1` — all 19 pins at 78.9%, pin 1 goes off at 120 s, run ends at 240 s. The other pins do not change. Saved in `results/failure/`.
+- `python3 pin_sim.py fail pin1 recover` — the same, but the failure is noticed (0 A for 2 s) and the other 18 pins go to 83.3% from the next cycle, so the total returns to 30 kW. Saved in `results/failure-1/`.
+- `python3 pin_sim.py fail pin1 inner` — the same, but only the inner pins (2 to 7) go up, to 92.1%. Saved in `results/failure-2/`.
+
+Graphs:
+
 - `uv run plots/plot_all.py` — temperature, power, current and voltage over time for every CSV in `results/` and its folders.
-- `uv run plots/plot_duty.py 10` — duty cycle vs voltage, current and temperature for a 10 s period.
-- `uv run plots/plot_duty.py 5 option3 1750` — the same graph with the middle pin off, for a 5 s period.
 
 The variables and formulas are explained at the top of `pin_duty.py`.
 
@@ -54,14 +50,14 @@ For each CSV, `plots/plot_all.py` writes:
 - `pin_results_*.png` — temperature, total power, current, voltage; identical pins are grouped and labelled.
 - `pin_results_*_by_pin.png` — one temperature panel for each of the 19 pins.
 - `pin_results_*_zoom.png` — the last 4 on/off cycles of each pin (duty cycle runs only).
-- `pin_results_*_voltage.png` and `pin_results_*_current.png` — voltage and current of each pin over the last 4 cycles (duty cycle runs only).
+- `pin_results_*_duty.png` — duty cycle of each pin over the run (duty cycle runs only).
+- `pin_results_*_response.png` — duty, voltage and total heat around the failure, measured from the CSV (only if a pin fails).
 
 Across all graphs:
 
 - Temperature rises exponentially to its steady value.
-- Current and voltage are flat in time for every active pin because power and resistance are constant.
-- Total electrical power is flat at 30 kW.
-- The centre pin, when off, stays at 298.15 K with 0 W, 0 V, 0 A.
+- With a duty cycle, current, voltage and power jump between full and zero, and the temperature zigzags around its average.
+- A pin that is off from the start stays at 298.15 K. A pin that fails during the run cools down towards 298.15 K.
 
 ## Ideal conditions used
 
@@ -70,14 +66,15 @@ Across all graphs:
 - **Lumped capacitance:** each pin has one uniform temperature `T_p` — no temperature gradient along its length or across its diameter.
 - **Constant properties:** `c_p = 500 J/(kg·K)`, density `8000 kg/m³`, so heat capacity `C ≈ 80.87 J/K` per pin.
 - **All electrical power becomes heat:** `Q_g = V × I`.
-- **Fixed assumed resistance:** `R = 0.0132 Ω` (13.2 mΩ) is used only to derive V and I from the assigned power using `P = VI` and `V = IR`. Resistance does not change with temperature.
+- **Heater rating:** 2000 W at 240 V AC, from the cartridge heater specification. This gives `R = V²/P = 28.8 Ω` and 8.33 A at full power.
+- **Fixed resistance:** `R = 28.8 Ω` is used to derive V and I from the assigned power using `P = VI` and `V = IR`. Resistance does not change with temperature.
 - **No other losses:** no radiation, no heat transfer to air or supports, no axial conduction between pins, no contact resistance.
-- **Pins are thermally independent:** the off centre pin does not receive heat from its neighbours. Heat goes only from its own pin to the coolant.
+- **Pins are thermally independent:** a pin that is off does not receive heat from its neighbours. Heat goes only from its own pin to the coolant.
 - **Exact time update:** with constant `Q_g` and `T_c`, the update is solved exactly as  
   `T_p(t+dt) = T_p,ss + (T_p(t) − T_p,ss) exp(−dt/τ)`.  
   With `dt = 1 s`, there is no numerical instability.
 - **Initial condition:** every pin starts at 298.15 K.
-- **Duration:** 600 s; thermal time constant `τ ≈ 16.4 s`, so steady state is essentially reached after roughly 80–100 s.
+- **Duration:** 600 s (240 s for the `fail` command); thermal time constant `τ ≈ 16.4 s`, so steady state is essentially reached after roughly 80–100 s.
 
 ### Coolant / heat-sink model
 
@@ -87,17 +84,15 @@ Across all graphs:
 - **Fixed coolant temperature seen by the pin:** `T_c = 298.15 K` for the whole run.
 - **Coolant warming is reported only:** `ΔT_c = Q_r / (m_dot × c_p,coolant)` and `T_out = T_c + ΔT_c`; it does not feed back into `T_p`.
 - **Coolant properties:** water-like, `c_p,coolant = 4180 J/(kg·K)`, constant.
-- **Flow assumption:** `m_dot = 0.1 kg/s per pin`. That means each active pin has its own 0.1 kg/s flow; total flow would be 1.9 kg/s with 19 active pins or 1.8 kg/s with the centre pin off.
+- **Flow assumption:** `m_dot = 0.1 kg/s per pin`. That means each active pin has its own 0.1 kg/s flow; total flow would be 1.9 kg/s with 19 active pins or 1.8 kg/s with one pin off.
 - **No phase change, boiling, fouling, pressure drop, coolant mixing, or maldistribution** is modelled.
 
 ### Power allocation assumptions
 
-- **Baseline:** 30 kW shared equally across all 19 pins, 1578.9 W each.
-- **Ring symmetry:** pins in the same ring carry the same power, voltage, current, and temperature.
-- **Centre pin off:** centre is assigned 0 W; the other 18 keep the total at 30 kW.
-- **Option 1:** all 18 active pins share equally.
-- **Option 2:** centre's original 1578.9 W is split between the 6 inner pins; outer pins stay at baseline.
-- **Option 3:** inner pins are fixed at 1750 W each; the 12 outer pins share the remaining power equally.
+- **Fixed supply:** every pin gives 2000 W while on, so its average power is `duty × 2000 W`.
+- **All pins working:** 30 kW shared equally, so the duty is `30 / (19 × 2) = 78.9%`.
+- **One pin off:** sharing 30 kW between the other 18 needs `30 / (18 × 2) = 83.3%`.
+- **`fail` command:** the other pins only react if `recover` or `inner` is added. The 2 s it takes to notice the failure is assumed.
 
 ### Things not considered
 

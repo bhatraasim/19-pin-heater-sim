@@ -25,7 +25,10 @@ reporting only and does not feed back into the pin temperature.
 Files:
     pin_model.py   lumped Pin class, geometry helpers, and all equations
     pin_sim.py     configuration, 19-pin bundle, CLI, time loop, CSV, tables
-    pin_duty.py    optional duty cycle (heaters switching on and off)
+    pin_duty.py      optional duty cycle (heaters switching on and off)
+    pin_failure.py   a pin that fails during the run, and how it is noticed
+    pin_recovery.py  who takes the load of the failed pin
+    run_failure.py   the "fail" command and its result tables
     plots/         scripts that draw the graphs
     results/       CSV files and graphs are saved here
 
@@ -53,7 +56,13 @@ N_PINS = 19
 
 # Electrical input
 TOTAL_POWER_W = 30_000.0          # total power, shared equally by all 19 pins
-PIN_RESISTANCE_OHM = 0.0132       # used only to derive V and I from power
+
+# Heater rating, from the cartridge heater specification (DPS/MRPU/1/4/15556)
+HEATER_RATED_POWER_W = 2_000.0    # most power one heater is built to give (W)
+HEATER_RATED_VOLTAGE_V = 240.0    # supply voltage that gives the rated power (V, AC)
+
+# R = V^2 / P = 240^2 / 2000 = 28.8 ohm.  Used to work out V and I from power.
+PIN_RESISTANCE_OHM = HEATER_RATED_VOLTAGE_V**2 / HEATER_RATED_POWER_W
 
 # Pin geometry / material (paper values)
 PIN_DIAMETER_M = 6.55e-3          # D, pin diameter (m)
@@ -171,6 +180,22 @@ def apply_pin_overrides(pins: list[Pin], overrides: dict[int, dict[str, float]])
 # Simulation
 # ---------------------------------------------------------------------------
 
+def make_time_steps(duration_s: float, dt_s: float, duty_cycle=None) -> list[float]:
+    """List every time the simulation stops at, from 0 to duration_s.
+
+    These are the normal steps (every dt_s) plus the exact moments when a pin
+    switches on or off.  The power is then constant inside every step, which is
+    what the exact formula in Pin.update() needs.
+    """
+    times = [i * dt_s for i in range(math.ceil(duration_s / dt_s - 1e-9))]
+    times.append(duration_s)
+    if duty_cycle:
+        times += duty_cycle.switch_times(duration_s)
+
+    # Rounding makes 4.0 and 4.0000000001 count as the same moment.
+    return sorted({round(time_s, 9) for time_s in times})
+
+
 def simulate(
     pins: list[Pin],
     duration_s: float,
@@ -203,7 +228,7 @@ def simulate(
         ])
 
     total_energy_j = 0.0
-    time_s = 0.0
+    times = make_time_steps(duration_s, dt_s, duty_cycle)
     next_print_s = 0.0
 
     def write_row(t: float, pin: Pin) -> None:
@@ -220,7 +245,9 @@ def simulate(
             ])
 
     try:
-        while time_s < duration_s - 1e-9:
+        for time_s, next_time_s in zip(times, times[1:]):
+            step_s = next_time_s - time_s
+
             if duty_cycle:
                 duty_cycle.switch_pins(pins, time_s)
 
@@ -234,16 +261,15 @@ def simulate(
                 write_row(time_s, p)
 
             for p in pins:
-                p.update(dt_s)
+                p.update(step_s)
 
-            total_energy_j += total_power_w * dt_s
-            time_s += dt_s
+            total_energy_j += total_power_w * step_s
 
         # Final state at t = duration_s.
         total_power_w = sum(p.power_w for p in pins)
-        print_status(time_s, pins, total_power_w, total_energy_j)
+        print_status(times[-1], pins, total_power_w, total_energy_j)
         for p in pins:
-            write_row(time_s, p)
+            write_row(times[-1], p)
     finally:
         if csv_file:
             csv_file.close()
@@ -275,11 +301,11 @@ def print_pin_table(pins: list[Pin]) -> None:
     print()
     print(
         f"{'Pin':>4}  {'V (V)':>8}  {'I (A)':>9}  {'P (kW)':>8}  "
-        f"{'R (mOhm)':>9}  {'Q_r (W)':>9}  {'T (K)':>10}  {'T_out (K)':>10}"
+        f"{'R (Ohm)':>9}  {'Q_r (W)':>9}  {'T (K)':>10}  {'T_out (K)':>10}"
     )
     print("-" * 91)
     for p in pins:
-        resistance_text = "inf" if math.isinf(p.resistance_ohm) else f"{p.resistance_ohm * 1000.0:.2f}"
+        resistance_text = "inf" if math.isinf(p.resistance_ohm) else f"{p.resistance_ohm:.2f}"
         print(
             f"{p.pin_id:>4}  {p.voltage_v:>8.3f}  {p.current_a:>9.2f}  "
             f"{p.power_w / 1000.0:>8.3f}  {resistance_text:>9}  "
@@ -298,20 +324,18 @@ def main(argv: list[str] | None = None) -> None:
     if argv is None:
         argv = sys.argv[1:]
 
-    # Duty cycle runs (heaters switching on and off) live in pin_duty.py.
-    # This is checked first because an option can be combined with a duty cycle:
-    #     option3 1750 duty 0.8 5
-    if "duty" in [arg.lower() for arg in argv]:
-        from pin_duty import run_duty_cli
+    # Each pin gets its own duty, for example:  pins 5 all=0.8333 pin1=0
+    if argv and argv[0].lower() == "pins":
+        from pin_duty import run_pins_cli
 
-        run_duty_cli(argv, sim=sys.modules[__name__])
+        run_pins_cli(argv, sim=sys.modules[__name__])
         return
 
-    # Small hook: centre-pin-off scenarios live in pin_scenarios.py.
-    if argv and argv[0].lower().startswith("option"):
-        from pin_scenarios import run_scenario_cli
+    # One pin fails during the run:  fail pin1 inner
+    if argv and argv[0].lower() == "fail":
+        from run_failure import run_failure_cli
 
-        run_scenario_cli(argv, sim=sys.modules[__name__])
+        run_failure_cli(argv, sim=sys.modules[__name__])
         return
 
     # Build the uniform 19-pin bundle, then apply any per-pin V/I overrides.
